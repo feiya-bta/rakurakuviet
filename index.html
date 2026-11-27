@@ -76,6 +76,13 @@
             <span class="text-sm font-bold text-zinc-800">出題順序をシャッフルする</span>
             <input type="checkbox" id="shuffleQuestionsToggle" checked class="w-4 h-4 text-zinc-700 rounded focus:ring-zinc-700 accent-zinc-700">
           </label>
+
+          <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 cursor-pointer transition-colors">
+            <span class="text-sm font-bold text-zinc-800">ベトナム語キーボードを使う
+              <span class="block text-xs font-medium text-zinc-500 mt-0.5">携帯のみ・Telex入力（aa→â など）の専用キーボード</span>
+            </span>
+            <input type="checkbox" id="vkToggle" checked onchange="setVkPref(this.checked)" class="w-4 h-4 shrink-0 text-zinc-700 rounded focus:ring-zinc-700 accent-zinc-700">
+          </label>
         </div>
       </div>
 
@@ -745,6 +752,18 @@
           <h4 class="font-extrabold text-zinc-800 flex items-center gap-2"><span class="w-5 h-5 rounded-md bg-zinc-700 text-white text-xs flex items-center justify-center font-black shrink-0">8</span>4択選択のキーを自由に設定</h4>
           <p class="text-zinc-500 font-medium leading-relaxed pl-7">「⚙（設定）」→「キー設定」タブから、4択選択モードの各選択肢に割り当てるキーボードのキーを好きなものに変更できます。変更したいマスをタップし、割り当てたいキーを1つ押すだけで設定完了です。選択肢のボタンにも設定したキーが表示されるので、迷うことはありません。</p>
         </div>
+        <div class="space-y-1.5">
+          <h4 class="font-extrabold text-zinc-800 flex items-center gap-2"><span class="w-5 h-5 rounded-md bg-zinc-700 text-white text-xs flex items-center justify-center font-black shrink-0">9</span>ベトナム語キーボード（携帯）</h4>
+          <p class="text-zinc-500 font-medium leading-relaxed pl-7">携帯のタイピングモードでは、画面下に専用キーボードが表示されます。入力方式は<span class="font-extrabold text-zinc-700">Telex（テレックス）</span>です。</p>
+          <div class="pl-7 text-xs text-zinc-500 font-medium leading-relaxed space-y-0.5">
+            <p><span class="font-mono font-bold text-zinc-700">aa</span>→â　<span class="font-mono font-bold text-zinc-700">ee</span>→ê　<span class="font-mono font-bold text-zinc-700">oo</span>→ô　<span class="font-mono font-bold text-zinc-700">dd</span>→đ</p>
+            <p><span class="font-mono font-bold text-zinc-700">aw</span>→ă　<span class="font-mono font-bold text-zinc-700">ow</span>→ơ　<span class="font-mono font-bold text-zinc-700">uw</span>→ư（<span class="font-mono font-bold text-zinc-700">w</span>だけでもư）</p>
+            <p>声調：<span class="font-mono font-bold text-zinc-700">s</span>=sắc　<span class="font-mono font-bold text-zinc-700">f</span>=huyền　<span class="font-mono font-bold text-zinc-700">r</span>=hỏi　<span class="font-mono font-bold text-zinc-700">x</span>=ngã　<span class="font-mono font-bold text-zinc-700">j</span>=nặng　<span class="font-mono font-bold text-zinc-700">z</span>=声調を消す</p>
+            <p>例：<span class="font-mono font-bold text-zinc-700">dduowngf</span> → đường　<span class="font-mono font-bold text-zinc-700">meof</span> → mèo</p>
+            <p>同じキーをもう一度押すと元に戻ります（例: <span class="font-mono font-bold text-zinc-700">aaa</span> → aa）。</p>
+          </div>
+          <p class="text-zinc-500 font-medium leading-relaxed pl-7">右下のキーは「確認」→「次へ」に切り替わります。ホーム画面の「ベトナム語キーボードを使う」でオフにすると、通常のキーボードで入力できます。</p>
+        </div>
       </div>
 
       <div class="px-6 sm:px-8 py-3.5 border-t border-zinc-200 shrink-0 flex justify-end">
@@ -754,6 +773,9 @@
       </div>
     </div>
   </div>
+
+  <!-- ON-SCREEN VIETNAMESE KEYBOARD (mobile, typing mode) - keys are built in app2.js -->
+  <div id="vnKeyboard" class="hidden fixed bottom-0 inset-x-0 z-30 bg-zinc-200 border-t border-zinc-300 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] px-1.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"></div>
 
   <script src="app.js"></script>
   <script src="app2.js"></script>

@@ -949,6 +949,9 @@
       const q = currentQuizPool[currentIndex];
       const answerState = userAnswers[currentIndex];
 
+      // Show/hide the on-screen keyboard first so the native one never flashes open
+      updateVirtualKeyboard();
+
       document.getElementById('questionCategoryTag').textContent = getCategoryLabel(q.category) || q.categoryLabel;
       document.getElementById('questionModeBadge').textContent = currentMode === 'typing' ? 'タイピング' : '4択選択';
       document.getElementById('questionTypeBadge').textContent = currentMode === 'typing' ? '文字入力' : '選択肢タップ';
@@ -1100,7 +1103,7 @@ document.addEventListener('keydown', function (e) {
 });
 
     function normalizeText(text) {
-      return text ? text.trim().toLowerCase() : '';
+      return text ? text.trim().toLowerCase().normalize('NFC') : '';
     }
 
     function submitTypingAnswer() {
@@ -1620,6 +1623,296 @@ document.addEventListener('keydown', function (e) {
       };
       reader.readAsText(file);
     }
+
+    // --- VIETNAMESE ON-SCREEN KEYBOARD (mobile only, typing mode) ---
+    // QWERTY keyboard with Telex input (aa=â, ow=ơ, dd=đ, s/f/r/x/j = tones ...).
+    const VK_PREF_KEY = 'vnVocab_vkEnabled_v1';
+    const VK_TONES = { sac: '\u0301', huyen: '\u0300', hoi: '\u0309', nga: '\u0303', nang: '\u0323' };
+    const VK_TONE_RE = /[\u0300\u0301\u0303\u0309\u0323]/g;
+    const vkMobileMQ = window.matchMedia('(max-width: 639px)');
+    let vkRepeatTimer = null;
+    let vkRepeatInterval = null;
+
+    function vkPrefEnabled() {
+      try { return localStorage.getItem(VK_PREF_KEY) !== '0'; } catch (e) { return true; }
+    }
+
+    function setVkPref(on) {
+      try { localStorage.setItem(VK_PREF_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+      updateVirtualKeyboard();
+      const input = document.getElementById('vietnameseInput');
+      const quiz = document.getElementById('quizScreen');
+      if (input && quiz && !quiz.classList.contains('hidden') && currentMode === 'typing' && userAnswers[currentIndex] === null) {
+        input.focus({ preventScroll: true });
+      }
+    }
+
+    function vkShouldShow() {
+      const quiz = document.getElementById('quizScreen');
+      return vkMobileMQ.matches && vkPrefEnabled() && currentMode === 'typing' && quiz && !quiz.classList.contains('hidden');
+    }
+
+    function buildVirtualKeyboard() {
+      const kb = document.getElementById('vnKeyboard');
+      if (!kb || kb.dataset.built) return;
+      kb.dataset.built = '1';
+
+      const base = 'vk-key flex-1 min-w-0 rounded-lg border border-zinc-300 text-zinc-800 font-extrabold text-base shadow-sm active:bg-zinc-300 flex flex-col items-center justify-center leading-none';
+      const white = base + ' bg-white';
+      const grey = base + ' bg-zinc-100';
+      const ch = c => `<button type="button" data-ch="${c}" class="${white}">${c}</button>`;
+      const row = (inner, last) => `<div class="flex gap-1 ${last ? '' : 'mb-1'}">${inner}</div>`;
+      const letters = s => s.split('').map(ch).join('');
+
+      kb.innerHTML =
+        row(letters('qwertyuiop')) +
+        row('<span class="flex-[0.5]"></span>' + letters('asdfghjkl') + '<span class="flex-[0.5]"></span>') +
+        row(letters('zxcvbnm') + `<button type="button" data-act="back" class="${grey} !flex-[1.5]" aria-label="削除"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9.75L14.25 12m0 0l2.25 2.25M14.25 12l2.25-2.25M14.25 12L12 14.25m-2.58 4.92l-6.375-6.375a1.125 1.125 0 010-1.59L9.42 4.83c.211-.211.498-.33.796-.33H19.5a2.25 2.25 0 012.25 2.25v10.5a2.25 2.25 0 01-2.25 2.25h-9.284c-.298 0-.585-.119-.796-.33z"/></svg></button>`) +
+        row(`<button type="button" data-act="space" class="${white} !flex-[5]"><span class="text-xs font-bold text-zinc-500">space</span></button><button type="button" data-act="enter" id="vkEnterBtn" class="vk-key !flex-[2] min-w-0 rounded-lg bg-zinc-700 text-white font-extrabold text-sm shadow-sm active:bg-zinc-950 flex items-center justify-center">確認</button>`, true);
+
+      kb.addEventListener('pointerdown', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        e.preventDefault(); // keep focus (and the caret) in the input field
+        handleVkPress(b);
+        if (b.dataset.act === 'back' && userAnswers[currentIndex] === null) {
+          vkStopRepeat();
+          vkRepeatTimer = setTimeout(() => {
+            vkRepeatInterval = setInterval(vkBackspace, 70);
+          }, 400);
+        }
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => kb.addEventListener(t, vkStopRepeat));
+      kb.addEventListener('contextmenu', e => e.preventDefault());
+    }
+
+    function vkStopRepeat() {
+      clearTimeout(vkRepeatTimer);
+      clearInterval(vkRepeatInterval);
+      vkRepeatTimer = null;
+      vkRepeatInterval = null;
+    }
+
+    function updateVirtualKeyboard() {
+      const kb = document.getElementById('vnKeyboard');
+      const input = document.getElementById('vietnameseInput');
+      if (!kb || !input) return;
+
+      if (vkShouldShow()) {
+        buildVirtualKeyboard();
+        kb.classList.remove('hidden');
+        document.body.classList.add('vk-active');
+        input.setAttribute('inputmode', 'none'); // no native keyboard
+        const enterBtn = document.getElementById('vkEnterBtn');
+        if (enterBtn) enterBtn.textContent = userAnswers[currentIndex] === null ? '確認' : '次へ';
+        document.body.style.paddingBottom = kb.offsetHeight + 'px';
+      } else {
+        vkStopRepeat();
+        kb.classList.add('hidden');
+        document.body.classList.remove('vk-active');
+        input.setAttribute('inputmode', 'text');
+        document.body.style.paddingBottom = '';
+      }
+    }
+
+    function handleVkPress(b) {
+      const input = document.getElementById('vietnameseInput');
+      if (!input) return;
+      playSound('click');
+
+      if (b.dataset.act === 'enter') {
+        if (userAnswers[currentIndex] === null) submitTypingAnswer();
+        else nextQuestion();
+        return;
+      }
+      if (userAnswers[currentIndex] !== null) return; // already answered: only Enter / 次へ works
+      if (document.activeElement !== input) input.focus({ preventScroll: true });
+
+      if (b.dataset.act === 'back') vkBackspace();
+      else if (b.dataset.act === 'space') vkInsert(' ');
+      else if (b.dataset.ch) {
+        if (!vkTelexAtCaret(b.dataset.ch)) vkInsert(b.dataset.ch);
+        vkRetone();
+      }
+    }
+
+    function vkCaret(el) {
+      const s = el.selectionStart == null ? el.value.length : el.selectionStart;
+      const e = el.selectionEnd == null ? s : el.selectionEnd;
+      return [s, e];
+    }
+
+    function vkInsert(text) {
+      const el = document.getElementById('vietnameseInput');
+      if (!el || el.readOnly) return;
+      const [s, e] = vkCaret(el);
+      el.value = el.value.slice(0, s) + text + el.value.slice(e);
+      el.setSelectionRange(s + text.length, s + text.length);
+    }
+
+    function vkBackspace() {
+      const el = document.getElementById('vietnameseInput');
+      if (!el || el.readOnly || userAnswers[currentIndex] !== null) { vkStopRepeat(); return; }
+      const [s, e] = vkCaret(el);
+      if (s !== e) {
+        el.value = el.value.slice(0, s) + el.value.slice(e);
+        el.setSelectionRange(s, s);
+      } else if (s > 0) {
+        el.value = el.value.slice(0, s - 1) + el.value.slice(s);
+        el.setSelectionRange(s - 1, s - 1);
+      } else {
+        vkStopRepeat();
+      }
+    }
+
+    // Puts the tone `mark` on the right vowel of one syllable. Returns the new syllable (or null).
+    function vkPlaceTone(word, mark, toggle) {
+      const chars = Array.from(word);
+      const d = chars.map(c => c.normalize('NFD'));
+      const base = d.map(x => x[0].toLowerCase());
+      let vs = [];
+      base.forEach((b, i) => { if ('aeiouy'.includes(b)) vs.push(i); });
+      const b = base.join('');
+      if (b.startsWith('qu') && vs[0] === 1) vs = vs.filter(i => i !== 1);                     // qu + vowel: u is a consonant
+      else if (b.startsWith('gi') && vs.length > 1 && vs[0] === 1) vs = vs.filter(i => i !== 1); // gi + vowel: i is a consonant
+      if (!vs.length) return null;
+
+      const modified = vs.filter(i => /[\u0302\u0306\u031B]/.test(d[i])); // â ê ô ă ơ ư take the mark first
+      let pos;
+      if (modified.length) pos = modified[modified.length - 1];
+      else if (vs.length === 1) pos = vs[0];
+      else if (vs.length === 2) {
+        const hasFinal = vs[1] < chars.length - 1;
+        const pair = base[vs[0]] + base[vs[1]];
+        pos = (hasFinal || ['oa', 'oe', 'uy'].includes(pair)) ? vs[1] : vs[0];
+      } else pos = vs[1];
+
+      const cur = d[pos].match(VK_TONE_RE);
+      const out = chars.map((c, i) => i === pos ? c : d[i].replace(VK_TONE_RE, '').normalize('NFC'));
+      let nd = d[pos].replace(VK_TONE_RE, '');
+      const remove = toggle && cur && cur[0] === mark;
+      if (!remove) nd += mark;
+      out[pos] = nd.normalize('NFC');
+      return out.join('');
+    }
+
+    function vkReplaceWordBeforeCaret(fn) {
+      const el = document.getElementById('vietnameseInput');
+      if (!el || el.readOnly) return;
+      const [c] = vkCaret(el);
+      const before = el.value.slice(0, c);
+      const after = el.value.slice(c);
+      const m = before.match(/\p{L}+$/u);
+      if (!m) return;
+      const nw = fn(m[0]);
+      if (nw == null || nw === m[0]) return;
+      const head = before.slice(0, before.length - m[0].length);
+      el.value = head + nw + after;
+      el.setSelectionRange(head.length + nw.length, head.length + nw.length);
+    }
+
+    // --- Telex input: aa=â ee=ê oo=ô aw=ă ow=ơ uw=ư w=ư dd=đ | s=sắc f=huyền r=hỏi x=ngã j=nặng z=clear ---
+    const VK_TELEX_TONES = { s: '\u0301', f: '\u0300', r: '\u0309', x: '\u0303', j: '\u0323' };
+    const VK_CIRC = '\u0302', VK_BREVE = '\u0306', VK_HORN = '\u031B';
+
+    function vkParts(ch) {
+      const d = ch.normalize('NFD');
+      return { base: d[0], mods: d.slice(1).replace(VK_TONE_RE, ''), tones: (d.match(VK_TONE_RE) || []).join('') };
+    }
+    function vkBuild(base, mods, tones) { return (base + mods + tones).normalize('NFC'); }
+
+    // Returns the new syllable after pressing letter `c`, or null when `c` is just a normal letter.
+    function vkTelex(word, c) {
+      const chars = Array.from(word);
+      const last = chars.length - 1;
+      const P = chars.map(vkParts);
+
+      if (c === 'd') {
+        if (last >= 0 && chars[last] === 'd') { chars[last] = 'đ'; return chars.join(''); }
+        if (last >= 0 && chars[last] === 'đ') { chars[last] = 'd'; return chars.join('') + 'd'; } // dd + d -> dd
+        return null;
+      }
+
+      if (c === 'a' || c === 'e' || c === 'o') {
+        if (last >= 0 && P[last].base === c) {
+          if (P[last].mods === '') { chars[last] = vkBuild(c, VK_CIRC, P[last].tones); return chars.join(''); }
+          if (P[last].mods === VK_CIRC) { chars[last] = vkBuild(c, '', P[last].tones); return chars.join('') + c; } // undo
+        }
+        return null;
+      }
+
+      if (c === 'w') {
+        let v = -1;
+        for (let i = last; i >= 0; i--) { if ('aeiouy'.includes(P[i].base)) { v = i; break; } }
+        if (v === -1) return chars.join('') + 'ư'; // lone w -> ư
+        const b = P[v].base, m = P[v].mods;
+        if (b === 'o' && v > 0 && P[v - 1].base === 'u') {            // uo -> ươ
+          const um = P[v - 1].mods;
+          if (m === '' && um === '') {
+            chars[v - 1] = vkBuild('u', VK_HORN, P[v - 1].tones);
+            chars[v] = vkBuild('o', VK_HORN, P[v].tones);
+            return chars.join('');
+          }
+          if (m === VK_HORN && um === VK_HORN) {                       // undo
+            chars[v - 1] = vkBuild('u', '', P[v - 1].tones);
+            chars[v] = vkBuild('o', '', P[v].tones);
+            return chars.join('') + 'w';
+          }
+        }
+        const target = { a: VK_BREVE, o: VK_HORN, u: VK_HORN }[b];
+        if (!target) return null;
+        if (m === '') { chars[v] = vkBuild(b, target, P[v].tones); return chars.join(''); }
+        if (m === target) { chars[v] = vkBuild(b, '', P[v].tones); return chars.join('') + 'w'; } // undo
+        return null;
+      }
+
+      if (c === 'z') {
+        if (!P.some(p => p.tones)) return null;
+        return chars.map((ch, i) => vkBuild(P[i].base, P[i].mods, '')).join('');
+      }
+
+      if (VK_TELEX_TONES[c]) {
+        const mark = VK_TELEX_TONES[c];
+        const nw = vkPlaceTone(word, mark, true);
+        if (nw === null) return null; // no vowel yet: s / f / r / x / j are plain letters
+        const removed = P.some(p => p.tones === mark) && !nw.normalize('NFD').match(VK_TONE_RE);
+        return removed ? nw + c : nw; // same tone key twice -> removes the tone and types the letter
+      }
+      return null;
+    }
+
+    function vkTelexAtCaret(c) {
+      const el = document.getElementById('vietnameseInput');
+      if (!el || el.readOnly) return false;
+      const [pos] = vkCaret(el);
+      const before = el.value.slice(0, pos);
+      const m = before.match(/\p{L}+$/u);
+      const word = m ? m[0] : '';
+      const nw = vkTelex(word, c);
+      if (nw === null) return false;
+      const head = before.slice(0, before.length - word.length);
+      el.value = head + nw + el.value.slice(pos);
+      el.setSelectionRange(head.length + nw.length, head.length + nw.length);
+      return true;
+    }
+
+    // After typing another letter, move an existing tone mark to where it belongs (e.g. to+sắc, then a -> toá)
+    function vkRetone() {
+      vkReplaceWordBeforeCaret(w => {
+        const marks = w.normalize('NFD').match(VK_TONE_RE);
+        return marks ? vkPlaceTone(w, marks[0], false) : null;
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const toggle = document.getElementById('vkToggle');
+      if (toggle) toggle.checked = vkPrefEnabled();
+      const quiz = document.getElementById('quizScreen');
+      if (quiz) new MutationObserver(updateVirtualKeyboard).observe(quiz, { attributes: true, attributeFilter: ['class'] });
+      vkMobileMQ.addEventListener('change', updateVirtualKeyboard);
+      window.addEventListener('resize', updateVirtualKeyboard);
+      updateVirtualKeyboard();
+    });
 
     // --- INITIALIZATION ---
     document.addEventListener('DOMContentLoaded', function () {
