@@ -1657,18 +1657,19 @@ document.addEventListener('keydown', function (e) {
       if (!kb || kb.dataset.built) return;
       kb.dataset.built = '1';
 
-      const base = 'vk-key flex-1 min-w-0 rounded-lg border border-zinc-300 text-zinc-800 font-extrabold text-base shadow-sm active:bg-zinc-300 flex flex-col items-center justify-center leading-none';
+      // iOS-inspired Vietnamese QWERTY layout: broad keycaps, inset rows and a full-width bottom row.
+      const base = 'vk-key flex-1 min-w-0 rounded-[6px] border border-white/70 text-zinc-800 font-medium text-[20px] shadow-[0_1px_0_rgba(0,0,0,.18)] active:bg-zinc-300 flex items-center justify-center leading-none';
       const white = base + ' bg-white';
-      const grey = base + ' bg-zinc-100';
+      const grey = base + ' bg-[#aeb4bd] text-zinc-900';
       const ch = c => `<button type="button" data-ch="${c}" class="${white}">${c}</button>`;
-      const row = (inner, last) => `<div class="flex gap-1 ${last ? '' : 'mb-1'}">${inner}</div>`;
+      const row = (inner, cls = '') => `<div class="vk-row ${cls}">${inner}</div>`;
       const letters = s => s.split('').map(ch).join('');
-
+      const back = `<button type="button" data-act="back" class="${grey} !flex-[1.35]" aria-label="削除"><svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3.5 12l6-7h10a1 1 0 011 1v12a1 1 0 01-1 1h-10l-6-7z M13 9l5 6m0-6l-5 6"/></svg></button>`;
       kb.innerHTML =
         row(letters('qwertyuiop')) +
-        row('<span class="flex-[0.5]"></span>' + letters('asdfghjkl') + '<span class="flex-[0.5]"></span>') +
-        row(letters('zxcvbnm') + `<button type="button" data-act="back" class="${grey} !flex-[1.5]" aria-label="削除"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9.75L14.25 12m0 0l2.25 2.25M14.25 12l2.25-2.25M14.25 12L12 14.25m-2.58 4.92l-6.375-6.375a1.125 1.125 0 010-1.59L9.42 4.83c.211-.211.498-.33.796-.33H19.5a2.25 2.25 0 012.25 2.25v10.5a2.25 2.25 0 01-2.25 2.25h-9.284c-.298 0-.585-.119-.796-.33z"/></svg></button>`) +
-        row(`<button type="button" data-act="space" class="${white} !flex-[5]"><span class="text-xs font-bold text-zinc-500">space</span></button><button type="button" data-act="enter" id="vkEnterBtn" class="vk-key !flex-[2] min-w-0 rounded-lg bg-zinc-700 text-white font-extrabold text-sm shadow-sm active:bg-zinc-950 flex items-center justify-center">確認</button>`, true);
+        row('<span class="vk-spacer"></span>' + letters('asdfghjkl') + '<span class="vk-spacer"></span>') +
+        row(`<button type="button" data-act="shift" class="${grey} !flex-[1.35]" aria-label="Shift"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-8 8 8h-4v9H8v-9H4z"/></svg></button>` + letters('zxcvbnm') + back) +
+        row(`<button type="button" data-act="symbols" class="${grey} !flex-[1.25] text-sm">.?123</button><button type="button" data-act="emoji" class="${grey} !flex-[1.05] text-lg">☺</button><button type="button" data-act="space" class="${white} !flex-[4.8]"><span class="text-[11px] text-zinc-500">スペース</span></button><button type="button" data-act="enter" id="vkEnterBtn" class="${grey} !flex-[1.55] text-sm">確認</button>`);
 
       kb.addEventListener('pointerdown', e => {
         const b = e.target.closest('button');
@@ -1730,6 +1731,7 @@ document.addEventListener('keydown', function (e) {
 
       if (b.dataset.act === 'back') vkBackspace();
       else if (b.dataset.act === 'space') vkInsert(' ');
+      else if (['shift', 'symbols', 'emoji'].includes(b.dataset.act)) return;
       else if (b.dataset.ch) {
         if (!vkTelexAtCaret(b.dataset.ch)) vkInsert(b.dataset.ch);
         vkRetone();
@@ -1821,40 +1823,64 @@ document.addEventListener('keydown', function (e) {
     }
     function vkBuild(base, mods, tones) { return (base + mods + tones).normalize('NFC'); }
 
-    // Returns the new syllable after pressing letter `c`, or null when `c` is just a normal letter.
+    // Flexible Telex composer. Shape/tone keys may be entered after the rest of
+    // the syllable (for example: duong + w + f + d -> đường).
     function vkTelex(word, c) {
       const chars = Array.from(word);
       const last = chars.length - 1;
       const P = chars.map(vkParts);
 
+      // đ: support both the usual dd sequence and a late d key.
       if (c === 'd') {
-        if (last >= 0 && chars[last] === 'd') { chars[last] = 'đ'; return chars.join(''); }
-        if (last >= 0 && chars[last] === 'đ') { chars[last] = 'd'; return chars.join('') + 'd'; } // dd + d -> dd
-        return null;
-      }
-
-      if (c === 'a' || c === 'e' || c === 'o') {
-        if (last >= 0 && P[last].base === c) {
-          if (P[last].mods === '') { chars[last] = vkBuild(c, VK_CIRC, P[last].tones); return chars.join(''); }
-          if (P[last].mods === VK_CIRC) { chars[last] = vkBuild(c, '', P[last].tones); return chars.join('') + c; } // undo
+        if (last >= 0 && chars[last] === 'd') {
+          chars[last] = 'đ';
+          return chars.join('');
+        }
+        if (last >= 0 && chars[last] === 'đ') {
+          chars[last] = 'd';
+          return chars.join('') + 'd';
+        }
+        if (chars.length && P[0].base === 'd' && P[0].mods === '') {
+          chars[0] = 'đ';
+          return chars.join(''); // late conversion: consume this d key
         }
         return null;
       }
 
+      // â / ê / ô: locate the most recent matching vowel in the syllable,
+      // not just the character immediately before the caret.
+      if (c === 'a' || c === 'e' || c === 'o') {
+        for (let i = last; i >= 0; i--) {
+          if (P[i].base !== c) continue;
+          if (P[i].mods === '') {
+            chars[i] = vkBuild(c, VK_CIRC, P[i].tones);
+            return chars.join('');
+          }
+          if (P[i].mods === VK_CIRC) {
+            chars[i] = vkBuild(c, '', P[i].tones);
+            return chars.join('') + c;
+          }
+          break;
+        }
+        return null;
+      }
+
+      // w: ă, ơ, ư and the uơ/ươ pair. It can be typed after final consonants.
       if (c === 'w') {
-        let v = -1;
-        for (let i = last; i >= 0; i--) { if ('aeiouy'.includes(P[i].base)) { v = i; break; } }
-        if (v === -1) return chars.join('') + 'ư'; // lone w -> ư
+        const vowels = [];
+        for (let i = 0; i <= last; i++) if ('aeiouy'.includes(P[i].base)) vowels.push(i);
+        if (!vowels.length) return null;
+        const v = vowels[vowels.length - 1];
         const b = P[v].base, m = P[v].mods;
-        if (b === 'o' && v > 0 && P[v - 1].base === 'u') {            // uo -> ươ
-          const um = P[v - 1].mods;
-          if (m === '' && um === '') {
-            chars[v - 1] = vkBuild('u', VK_HORN, P[v - 1].tones);
+        if (b === 'o' && vowels.length > 1) {
+          const u = vowels[vowels.length - 2];
+          if (P[u].base === 'u' && P[u].mods === '' && m === '') {
+            chars[u] = vkBuild('u', VK_HORN, P[u].tones);
             chars[v] = vkBuild('o', VK_HORN, P[v].tones);
             return chars.join('');
           }
-          if (m === VK_HORN && um === VK_HORN) {                       // undo
-            chars[v - 1] = vkBuild('u', '', P[v - 1].tones);
+          if (P[u].base === 'u' && P[u].mods === VK_HORN && m === VK_HORN) {
+            chars[u] = vkBuild('u', '', P[u].tones);
             chars[v] = vkBuild('o', '', P[v].tones);
             return chars.join('') + 'w';
           }
@@ -1862,7 +1888,7 @@ document.addEventListener('keydown', function (e) {
         const target = { a: VK_BREVE, o: VK_HORN, u: VK_HORN }[b];
         if (!target) return null;
         if (m === '') { chars[v] = vkBuild(b, target, P[v].tones); return chars.join(''); }
-        if (m === target) { chars[v] = vkBuild(b, '', P[v].tones); return chars.join('') + 'w'; } // undo
+        if (m === target) { chars[v] = vkBuild(b, '', P[v].tones); return chars.join('') + 'w'; }
         return null;
       }
 
@@ -1874,9 +1900,10 @@ document.addEventListener('keydown', function (e) {
       if (VK_TELEX_TONES[c]) {
         const mark = VK_TELEX_TONES[c];
         const nw = vkPlaceTone(word, mark, true);
-        if (nw === null) return null; // no vowel yet: s / f / r / x / j are plain letters
-        const removed = P.some(p => p.tones === mark) && !nw.normalize('NFD').match(VK_TONE_RE);
-        return removed ? nw + c : nw; // same tone key twice -> removes the tone and types the letter
+        if (nw === null) return null;
+        const hadSameTone = P.some(p => p.tones.includes(mark));
+        const stillHasTone = !!nw.normalize('NFD').match(VK_TONE_RE);
+        return hadSameTone && !stillHasTone ? nw + c : nw;
       }
       return null;
     }
