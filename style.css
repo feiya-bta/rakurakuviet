@@ -4,18 +4,18 @@ html {
 
     body {
       font-family: 'M PLUS Rounded 1c', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f4f4f5; /* zinc-100 */
-      color: #43434a; /* zinc-900 */
+      background-color: #f4f4f5;
+      color: #43434a;
       -webkit-tap-highlight-color: transparent;
     }
 
     .monochrome-highlight {
-      background-color: #e4e4e7; /* zinc-200 */
-      border-bottom: 2px solid #43434a; /* zinc-900 */
+      background-color: #e4e4e7;
+      border-bottom: 2px solid #43434a;
       padding: 0.1em 0.35em;
       border-radius: 4px;
       font-weight: 700;
-      color: #1f1f26; /* zinc-950 */
+      color: #1f1f26;
     }
 
     @keyframes fadeInUp {

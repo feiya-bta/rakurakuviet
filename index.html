@@ -98,17 +98,6 @@
             </button>
           </div>
 
-                    <!-- CATEGORY: ANIMALS II -->
-          <div class="group rounded-2xl bg-white border border-zinc-300 hover:border-zinc-700 hover:shadow-md transition-all overflow-hidden flex flex-col">
-            <button onclick="openModeModal('animals2')" class="p-5 text-left w-full flex flex-col gap-2 flex-grow">
-              <div class="flex items-center justify-between mb-2">
-                <span class="font-extrabold text-base text-zinc-700 hover:underline hover:text-zinc-900 cursor-pointer decoration-2 underline-offset-2" onclick="event.stopPropagation(); openWordListModal('animals2')" title="単語リストを見る">動物II</span>
-                <span class="text-xs font-black px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-300">50語</span>
-              </div>
-              <p class="text-xs text-zinc-500 font-medium">トンボ、クラゲ、コアラ、さらに多くの動物。</p>
-            </button>
-          </div>
-
           <!-- CATEGORY: JOBS -->
           <div class="group rounded-2xl bg-white border border-zinc-300 hover:border-zinc-700 hover:shadow-md transition-all overflow-hidden flex flex-col">
             <button onclick="openModeModal('jobs')" class="p-5 text-left w-full flex flex-col gap-2 flex-grow">
@@ -131,7 +120,27 @@
             </button>
           </div>
 
+                    <div class="group rounded-2xl bg-white border border-zinc-300 hover:border-zinc-700 hover:shadow-md transition-all overflow-hidden flex flex-col">
+            <button onclick="openModeModal('kitchen')" class="p-5 text-left w-full flex flex-col gap-2 flex-grow">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-extrabold text-base text-zinc-700 hover:underline hover:text-zinc-900 cursor-pointer decoration-2 underline-offset-2" onclick="event.stopPropagation(); openWordListModal('kitchen')" title="単語リストを見る">台所・料理</span>
+                <span class="text-xs font-black px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-300">50語</span>
+              </div>
+              <p class="text-xs text-zinc-500 font-medium">包丁、鍋、冷蔵庫、塩、切る、炒める、茹でるなど。</p>
+            </button>
+          </div>
+
           <div class="group rounded-2xl bg-white border border-zinc-300 hover:border-zinc-700 hover:shadow-md transition-all overflow-hidden flex flex-col">
+            <button onclick="openModeModal('livingroom')" class="p-5 text-left w-full flex flex-col gap-2 flex-grow">
+              <div class="flex items-center justify-between mb-2">
+                <span class="font-extrabold text-base text-zinc-700 hover:underline hover:text-zinc-900 cursor-pointer decoration-2 underline-offset-2" onclick="event.stopPropagation(); openWordListModal('livingroom')" title="単語リストを見る">リビング・部屋</span>
+                <span class="text-xs font-black px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-800 border border-zinc-300">50語</span>
+              </div>
+              <p class="text-xs text-zinc-500 font-medium">ソファ、ベッド、窓、カーテン、テレビ、鏡など。</p>
+            </button>
+          </div>
+
+<div class="group rounded-2xl bg-white border border-zinc-300 hover:border-zinc-700 hover:shadow-md transition-all overflow-hidden flex flex-col">
             <button onclick="openModeModal('pronouns')" class="p-5 text-left w-full flex flex-col gap-2 flex-grow">
               <div class="flex items-center justify-between mb-2">
                 <span class="font-extrabold text-base text-zinc-700 hover:underline hover:text-zinc-900 cursor-pointer decoration-2 underline-offset-2" onclick="event.stopPropagation(); openWordListModal('pronouns')" title="単語リストを見る">代名詞・人称</span>
@@ -354,6 +363,7 @@
                 autocorrect="off" 
                 autocapitalize="off" 
                 spellcheck="false"
+                enterkeyhint="go"
                 class="flex-grow px-4 py-3.5 rounded-2xl border-2 border-zinc-300 focus:border-zinc-700 focus:outline-none text-lg font-bold text-zinc-700 bg-zinc-50/50 transition-colors"
               />
               <button 
@@ -561,8 +571,8 @@
   </div>
 
   <!-- SETTINGS MODAL (DATA BACKUP + KEY BINDINGS) -->
-  <div id="settingsModalOverlay" class="fixed inset-0 bg-zinc-700/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-lg border border-zinc-300 shadow-2xl animate-pop-in relative flex flex-col max-h-[85vh] sm:h-[85vh] overflow-hidden">
+  <div id="settingsModalOverlay" class="fixed inset-0 bg-zinc-700/60 backdrop-blur-sm z-50 hidden items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-none sm:rounded-3xl w-full h-[100dvh] sm:h-[85vh] max-w-none sm:max-w-lg border-0 sm:border border-zinc-300 shadow-2xl animate-pop-in relative flex flex-col max-h-none sm:max-h-[85vh] overflow-hidden">
 
       <!-- Header -->
       <div class="flex items-center justify-between gap-3 px-6 sm:px-8 pt-6 sm:pt-7 pb-4 border-b border-zinc-200 shrink-0">
@@ -577,7 +587,7 @@
 
       <!-- Tabs -->
       <div class="px-6 sm:px-8 pt-4 shrink-0">
-        <div class="inline-flex p-1 bg-zinc-100 rounded-xl text-xs font-bold border border-zinc-200">
+        <div class="inline-flex max-w-full overflow-x-auto p-1 bg-zinc-100 rounded-xl text-xs font-bold border border-zinc-200 whitespace-nowrap">
           <button id="settingsTabDataBtn" onclick="switchSettingsTab('data')" class="px-3.5 py-1.5 rounded-lg transition-all">データ</button>
           <button id="settingsTabKeysBtn" onclick="switchSettingsTab('keys')" class="px-3.5 py-1.5 rounded-lg transition-all">キー設定</button>
           <button id="settingsTabDupBtn" onclick="switchSettingsTab('dup')" class="px-3.5 py-1.5 rounded-lg transition-all">重複チェック</button>
@@ -661,8 +671,8 @@
   </div>
 
   <!-- TUTORIAL / HOW TO USE MODAL -->
-  <div id="tutorialModalOverlay" class="fixed inset-0 bg-zinc-700/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-3xl w-full max-w-xl border border-zinc-300 shadow-2xl animate-pop-in relative flex flex-col max-h-[85vh] overflow-hidden">
+  <div id="tutorialModalOverlay" class="fixed inset-0 bg-zinc-700/60 backdrop-blur-sm z-50 hidden items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-none sm:rounded-3xl w-full h-[100dvh] sm:h-auto max-w-none sm:max-w-xl border-0 sm:border border-zinc-300 shadow-2xl animate-pop-in relative flex flex-col max-h-none sm:max-h-[85vh] overflow-hidden">
       <div class="flex items-center justify-between gap-3 px-6 sm:px-8 pt-6 sm:pt-7 pb-4 border-b border-zinc-200 shrink-0">
         <div class="min-w-0">
           <span class="text-xs font-black text-zinc-400 uppercase tracking-widest">Guide</span>

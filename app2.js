@@ -73,9 +73,10 @@
 
     const categoryNamesMap = { 
       animals: "動物",
-      animals2: "動物II",
       jobs: "職業",
       buildings: "建物・場所",
+      kitchen: "台所・料理",
+      livingroom: "リビング・部屋",
       pronouns: "代名詞・人称", 
       verbs: "基本動詞", 
       nouns: "基本名詞", 
@@ -971,14 +972,24 @@
 
         if (answerState === null) {
           inputEl.value = '';
+          inputEl.readOnly = false;
           inputEl.disabled = false;
           checkBtn.disabled = false;
           checkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
           feedbackBox.classList.add('hidden');
-          setTimeout(() => inputEl.focus(), 50);
+          // Focus synchronously (still inside the user's tap) so mobile keyboards open
+          // automatically, then retry once in case the layout wasn't ready yet.
+          inputEl.focus({ preventScroll: true });
+          setTimeout(() => {
+            if (userAnswers[currentIndex] === null && document.activeElement !== inputEl) {
+              inputEl.focus({ preventScroll: true });
+            }
+          }, 60);
         } else {
+          // readOnly (not disabled) keeps focus + the mobile keyboard open between questions
           inputEl.value = answerState.userInput || '';
-          inputEl.disabled = true;
+          inputEl.disabled = false;
+          inputEl.readOnly = true;
           checkBtn.disabled = true;
           checkBtn.classList.add('opacity-50', 'cursor-not-allowed');
           renderFeedbackBox(q, answerState);
@@ -1445,36 +1456,20 @@ document.addEventListener('keydown', function (e) {
 
     function switchSettingsTab(tab) {
       playSound('click');
-      const dataTab = document.getElementById('settingsTabData');
-      const keysTab = document.getElementById('settingsTabKeys');
-      const dupTab = document.getElementById('settingsTabDup');
-      const dataBtn = document.getElementById('settingsTabDataBtn');
-      const keysBtn = document.getElementById('settingsTabKeysBtn');
-      const dupBtn = document.getElementById('settingsTabDupBtn');
-      if (!dataTab || !keysTab || !dupTab || !dataBtn || !keysBtn || !dupBtn) return;
-
+      const tabs = ['data', 'keys', 'dup'];
+      const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
       const activeClass = 'px-3.5 py-1.5 rounded-lg transition-all bg-white text-zinc-900 shadow-sm';
       const inactiveClass = 'px-3.5 py-1.5 rounded-lg transition-all text-zinc-500 hover:text-zinc-800';
-
-      dataTab.classList.add('hidden');
-      keysTab.classList.add('hidden');
-      dupTab.classList.add('hidden');
-      dataBtn.className = inactiveClass;
-      keysBtn.className = inactiveClass;
-      dupBtn.className = inactiveClass;
-
-      if (tab === 'keys') {
-        keysTab.classList.remove('hidden');
-        keysBtn.className = activeClass;
-        renderKeybindGrid();
-      } else if (tab === 'dup') {
-        dupTab.classList.remove('hidden');
-        dupBtn.className = activeClass;
-        renderDupTab();
-      } else {
-        dataTab.classList.remove('hidden');
-        dataBtn.className = activeClass;
-      }
+      if (!tabs.includes(tab)) tab = 'data';
+      tabs.forEach(t => {
+        const panel = document.getElementById('settingsTab' + cap(t));
+        const btn = document.getElementById('settingsTab' + cap(t) + 'Btn');
+        if (!panel || !btn) return;
+        panel.classList.toggle('hidden', t !== tab);
+        btn.className = t === tab ? activeClass : inactiveClass;
+      });
+      if (tab === 'keys') renderKeybindGrid();
+      else if (tab === 'dup') renderDupTab();
     }
 
     function renderKeybindGrid() {
@@ -1628,6 +1623,17 @@ document.addEventListener('keydown', function (e) {
 
     // --- INITIALIZATION ---
     document.addEventListener('DOMContentLoaded', function () {
+      // Remove leftover data of the deleted 動物II course
+      if (progressData.animals2) { delete progressData.animals2; saveProgress(); }
+      clearInProgressSnapshot('animals2', false);
+      clearInProgressSnapshot('animals2', true);
+
+      // Keep the keyboard open on mobile when tapping the check / next buttons
+      ['checkBtn', 'nextBtn'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('mousedown', ev => ev.preventDefault());
+      });
+
       updateAllCategoryButtons();
       renderFolders();
     });
