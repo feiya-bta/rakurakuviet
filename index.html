@@ -77,12 +77,6 @@
             <input type="checkbox" id="shuffleQuestionsToggle" checked class="w-4 h-4 text-zinc-700 rounded focus:ring-zinc-700 accent-zinc-700">
           </label>
 
-          <label class="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-zinc-300 bg-zinc-50 hover:bg-zinc-100 cursor-pointer transition-colors">
-            <span class="text-sm font-bold text-zinc-800">ベトナム語キーボードを使う
-              <span class="block text-xs font-medium text-zinc-500 mt-0.5">携帯のみ・Telex入力（aa→â など）の専用キーボード</span>
-            </span>
-            <input type="checkbox" id="vkToggle" checked onchange="setVkPref(this.checked)" class="w-4 h-4 shrink-0 text-zinc-700 rounded focus:ring-zinc-700 accent-zinc-700">
-          </label>
         </div>
       </div>
 
@@ -773,9 +767,6 @@
       </div>
     </div>
   </div>
-
-  <!-- ON-SCREEN VIETNAMESE KEYBOARD (mobile, typing mode) - keys are built in app2.js -->
-  <div id="vnKeyboard" class="hidden fixed bottom-0 inset-x-0 z-30 bg-zinc-200 border-t border-zinc-300 shadow-[0_-4px_12px_rgba(0,0,0,0.08)] px-1.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"></div>
 
   <script src="app.js"></script>
   <script src="app2.js"></script>

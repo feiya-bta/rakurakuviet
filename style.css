@@ -86,7 +86,7 @@ html {
   right: 96px;
 }
 
-/* ===== Mobile layout: question near the top + on-screen Vietnamese keyboard ===== */
+/* ===== Mobile question layout ===== */
 @media (max-width: 639px) {
   main {
     justify-content: flex-start !important;
@@ -98,37 +98,7 @@ html {
     margin-bottom: 0 !important;
     padding-top: 0 !important;
   }
+  #quizScreen > * + * { margin-top: 0.625rem !important; }
+  #quizScreen .space-y-6 > * + * { margin-top: 0.75rem !important; }
+  #quizScreen .rounded-3xl { padding: 1rem !important; }
 }
-
-.vk-key {
-  height: clamp(42px, 6.1vh, 54px);
-  min-height: 42px;
-  touch-action: manipulation;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-#vnKeyboard {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-  padding: 10px 3px max(10px, env(safe-area-inset-bottom));
-  background: #d1d5db;
-  border-top: 1px solid #b8bdc5;
-  box-shadow: 0 -5px 18px rgba(0,0,0,.10);
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-#vnKeyboard .vk-row {
-  display: flex;
-  width: 100%;
-  gap: clamp(4px, 1.05vw, 7px);
-  justify-content: center;
-}
-#vnKeyboard .vk-spacer { flex: .48; min-width: 0; }
-body.vk-active footer { display: none; }
-body.vk-active #typingContainer label { display: none; }
-body.vk-active #quizScreen > * + * { margin-top: 0.625rem !important; }
-body.vk-active #quizScreen .space-y-6 > * + * { margin-top: 0.75rem !important; }
-body.vk-active #quizScreen .rounded-3xl { padding: 1rem !important; }
